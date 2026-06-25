@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>展開公式トレーニング</title>
+  <!-- Google Fonts: Outfit for clean numbers/ui and Noto Sans JP for Japanese text -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+  
+  <style>
+    :root {
+      --bg-color: #f4f7fb;
+      --card-bg: #ffffff;
+      --text-main: #1e293b;
+      --text-muted: #64748b;
+      --accent-color: #0284c7;
+      --accent-hover: #0369a1;
+      --accent-light: #f0f9ff;
+      --accent-border: #bae6fd;
+      --shadow: 0 10px 25px -5px rgba(2, 132, 199, 0.04), 0 8px 10px -6px rgba(0, 0, 0, 0.04);
+      --font-ui: 'Noto Sans JP', sans-serif;
+      --font-num: 'Outfit', sans-serif;
+      --font-math: 'Outfit', 'Times New Roman', serif;
+      --font-var: 'Times New Roman', Times, serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: var(--font-ui);
+      background-color: var(--bg-color);
+      color: var(--text-main);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      padding: 1.5rem;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    /* Soft top gradient glow for premium feel */
+    body::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 320px;
+      background: linear-gradient(180deg, rgba(2, 132, 199, 0.06) 0%, rgba(2, 132, 199, 0) 100%);
+      z-index: -1;
+      pointer-events: none;
+    }
+
+    .app-container {
+      width: 100%;
+      max-width: 460px;
+      z-index: 1;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 1.75rem;
+    }
+
+    h1 {
+      font-size: 1.35rem;
+      font-weight: 700;
+      color: var(--text-main);
+      letter-spacing: -0.01em;
+      margin-bottom: 0.25rem;
+    }
+
+    header p {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    /* Layout Cards */
+    .card {
+      background: var(--card-bg);
+      border-radius: 24px;
+      padding: 2rem;
+      box-shadow: var(--shadow);
+      border: 1px solid rgba(255, 255, 255, 0.7);
+      transition: all 0.3s ease;
+    }
+
+    /* Progress UI */
+    .progress-container {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1.75rem;
+    }
+
+    .progress-label {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .progress-label span {
+      color: var(--accent-color);
+      font-family: var(--font-num);
+      font-size: 1.05rem;
+      font-weight: 600;
+    }
+
+    .progress-dots {
+      display: flex;
+      gap: 0.45rem;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 4px;
+      background-color: #e2e8f0;
+      transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .dot.active {
+      width: 18px;
+      background-color: var(--accent-color);
+      box-shadow: 0 2px 4px rgba(2, 132, 199, 0.2);
+    }
+
+    .dot.completed {
+      background-color: var(--accent-border);
+    }
+
+    /* Question Box Area */
+    .question-section {
+      text-align: center;
+    }
+
+    .section-title {
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      letter-spacing: 0.08em;
+      margin-bottom: 0.6rem;
+      text-transform: uppercase;
+    }
+
+    .math-display {
+      font-family: var(--font-math);
+      font-size: clamp(1.05rem, 4.3vw, 1.45rem);
+      font-weight: 500;
+      color: var(--text-main);
+      padding: 1.5rem 1rem;
+      background-color: #fafbfc;
+      border: 1px dashed #e2e8f0;
+      border-radius: 16px;
+      white-space: nowrap;
+      overflow-x: auto;
+      margin: 0.4rem 0 1.5rem 0;
+      box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.01);
+      -webkit-overflow-scrolling: touch;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Typography for Math Terms */
+    .math-display i, .answer-display i {
+      font-family: var(--font-var);
+      font-style: italic;
+      font-weight: 500;
+      padding: 0 0.06em;
+    }
+
+    .math-display sup, .answer-display sup {
+      font-family: var(--font-math);
+      font-size: 0.72em;
+      line-height: 0;
+      position: relative;
+      vertical-align: baseline;
+      top: -0.42em;
+    }
+
+    /* Answer Box animations and style */
+    .answer-container {
+      min-height: 96px;
+      margin-top: 1rem;
+    }
+
+    @keyframes slideInUp {
+      from {
+        opacity: 0;
+        transform: translateY(12px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .answer-box {
+      display: none;
+      background-color: var(--accent-light);
+      border: 1.5px solid var(--accent-border);
+      border-radius: 16px;
+      padding: 1.15rem 1rem;
+      text-align: center;
+      box-shadow: 0 4px 12px rgba(2, 132, 199, 0.02);
+    }
+
+    .answer-box.visible {
+      display: block;
+      animation: slideInUp 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    .answer-title {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--accent-hover);
+      letter-spacing: 0.08em;
+      margin-bottom: 0.35rem;
+    }
+
+    .answer-display {
+      font-family: var(--font-math);
+      font-size: clamp(1.05rem, 4.3vw, 1.45rem);
+      font-weight: 600;
+      color: var(--accent-hover);
+      white-space: nowrap;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Buttons style */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      height: 50px;
+      padding: 0 1.5rem;
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: #ffffff;
+      background-color: var(--accent-color);
+      border: none;
+      border-radius: 16px;
+      cursor: pointer;
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+      box-shadow: 0 4px 12px rgba(2, 132, 199, 0.15);
+      font-family: var(--font-ui);
+    }
+
+    .btn:hover {
+      background-color: var(--accent-hover);
+      transform: translateY(-1.5px);
+      box-shadow: 0 6px 18px rgba(2, 132, 199, 0.22);
+    }
+
+    .btn:active {
+      transform: translateY(0.5px);
+      box-shadow: 0 2px 6px rgba(2, 132, 199, 0.15);
+    }
+
+    /* Views Layout toggles */
+    .view-content {
+      animation: scaleIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes scaleIn {
+      from {
+        opacity: 0;
+        transform: scale(0.97);
+      }
+      to {
+        opacity: 1;
+        transform: scale(1);
+      }
+    }
+
+    /* Completion View styling */
+    .completion-view {
+      display: none;
+      text-align: center;
+      padding: 1.5rem 0 0.5rem 0;
+    }
+
+    .completion-view.visible {
+      display: block;
+      animation: scaleIn 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    .celebration-emoji {
+      font-size: 3.2rem;
+      margin-bottom: 1.25rem;
+      display: inline-block;
+      animation: pulseBounce 2.5s infinite ease-in-out;
+    }
+
+    @keyframes pulseBounce {
+      0%, 100% {
+        transform: translateY(0) scale(1);
+      }
+      50% {
+        transform: translateY(-8px) scale(1.05);
+      }
+    }
+
+    .completion-title {
+      font-size: 1.6rem;
+      font-weight: 700;
+      color: var(--text-main);
+      margin-bottom: 0.5rem;
+    }
+
+    .completion-desc {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      margin-bottom: 1.75rem;
+      line-height: 1.6;
+    }
+
+    /* Scrollbars customization for horizontal scroll in math texts */
+    .math-display::-webkit-scrollbar,
+    .answer-display::-webkit-scrollbar {
+      height: 3px;
+    }
+
+    .math-display::-webkit-scrollbar-track,
+    .answer-display::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    .math-display::-webkit-scrollbar-thumb,
+    .answer-display::-webkit-scrollbar-thumb {
+      background: #e2e8f0;
+      border-radius: 2px;
+    }
+
+    /* Media query for tiny screens */
+    @media (max-width: 380px) {
+      body {
+        padding: 1rem;
+      }
+      .card {
+        padding: 1.5rem 1.25rem;
+        border-radius: 20px;
+      }
+      .math-display, .answer-box {
+        padding: 1.25rem 0.5rem;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app-container">
+    <header>
+      <h1>展開公式トレーニング</h1>
+      <p>式の展開を暗算して確認しましょう</p>
+    </header>
+
+    <div class="card">
+      
+      <!-- Game Mode Interface -->
+      <div id="game-view" class="view-content">
+        <div class="progress-container">
+          <div class="progress-label">第 <span id="current-question-num">1</span> / 5 問</div>
+          <div class="progress-dots" id="dots-container">
+            <span class="dot active"></span>
+            <span class="dot"></span>
+            <span class="dot"></span>
+            <span class="dot"></span>
+            <span class="dot"></span>
+          </div>
+        </div>
+
+        <div class="question-section">
+          <div class="section-title">問題</div>
+          <div class="math-display" id="question-display">
+            <!-- Question HTML populated here -->
+          </div>
+        </div>
+
+        <div class="answer-container">
+          <div class="answer-box" id="answer-box">
+            <div class="answer-title">展開した答え</div>
+            <div class="answer-display" id="answer-display">
+              <!-- Answer HTML populated here -->
+            </div>
+          </div>
+        </div>
+
+        <div class="button-container">
+          <button class="btn" id="action-btn">解答</button>
+        </div>
+      </div>
+
+      <!-- Completion View Interface -->
+      <div id="completion-view" class="completion-view">
+        <div class="celebration-emoji">🎉</div>
+        <h2 class="completion-title">お疲れ様</h2>
+        <p class="completion-desc">
+          全5問の展開トレーニングが完了しました！<br>
+          繰り返し練習して公式をマスターしましょう。
+        </p>
+        <button class="btn" id="retry-btn">もう一度やる</button>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    // Allowed coefficients from -3 to 3, excluding 0
+    const COEFFICIENTS = [-3, -2, -1, 1, 2, 3];
+
+    function getRandomCoefficient() {
+      return COEFFICIENTS[Math.floor(Math.random() * COEFFICIENTS.length)];
+    }
+
+    // Generate exactly 5 random questions based on the 3 formula formats
+    function generateQuestions() {
+      const list = [];
+      for (let i = 0; i < 5; i++) {
+        // Randomly pick a formula type: 1, 2, or 3
+        const type = Math.floor(Math.random() * 3) + 1;
+        let questionHtml = '';
+        let answerHtml = '';
+
+        if (type === 1) {
+          // Type 1: (ax + by)^3
+          const a = getRandomCoefficient();
+          const b = getRandomCoefficient();
+
+          // Build question term strings
+          const axStr = a === 1 ? '<i>x</i>' : a === -1 ? '-<i>x</i>' : `${a}<i>x</i>`;
+          const byStr = b > 0 ? (b === 1 ? '+ <i>y</i>' : `+ ${b}<i>y</i>`) : (b === -1 ? '- <i>y</i>' : `- ${Math.abs(b)}<i>y</i>`);
+          questionHtml = `(${axStr} ${byStr})<sup>3</sup>`;
+
+          // (ax + by)^3 = a^3 x^3 + 3 a^2 b x^2 y + 3 a b^2 x y^2 + b^3 y^3
+          const c1 = a ** 3;
+          const c2 = 3 * (a ** 2) * b;
+          const c3 = 3 * a * (b ** 2);
+          const c4 = b ** 3;
+
+          const term1 = c1 === 1 ? '<i>x</i><sup>3</sup>' : c1 === -1 ? '-<i>x</i><sup>3</sup>' : `${c1}<i>x</i><sup>3</sup>`;
+          const term2 = c2 > 0 ? `+ ${c2}<i>x</i><sup>2</sup><i>y</i>` : `- ${Math.abs(c2)}<i>x</i><sup>2</sup><i>y</i>`;
+          const term3 = c3 > 0 ? `+ ${c3}<i>x</i><i>y</i><sup>2</sup>` : `- ${Math.abs(c3)}<i>x</i><i>y</i><sup>2</sup>`;
+          const term4 = c4 === 1 ? '+ <i>y</i><sup>3</sup>' : c4 === -1 ? '- <i>y</i><sup>3</sup>' : (c4 > 0 ? `+ ${c4}<i>y</i><sup>3</sup>` : `- ${Math.abs(c4)}<i>y</i><sup>3</sup>`);
+
+          answerHtml = `${term1} ${term2} ${term3} ${term4}`;
+
+        } else if (type === 2) {
+          // Type 2: (x + cy)(x^2 - cxy + c^2 y^2)
+          const c = getRandomCoefficient();
+
+          // term "+ cy"
+          const cyStr = c > 0 ? (c === 1 ? '+ <i>y</i>' : `+ ${c}<i>y</i>`) : (c === -1 ? '- <i>y</i>' : `- ${Math.abs(c)}<i>y</i>`);
+          
+          // term "- cxy"
+          const minusC = -c;
+          const minusCxyStr = minusC > 0 ? (minusC === 1 ? '+ <i>x</i><i>y</i>' : `+ ${minusC}<i>x</i><i>y</i>`) : (minusC === -1 ? '- <i>x</i><i>y</i>' : `- ${Math.abs(minusC)}<i>x</i><i>y</i>`);
+
+          // term "+ c^2 y^2"
+          const c2 = c ** 2;
+          const cySquaredStr = c2 === 1 ? '<i>y</i><sup>2</sup>' : `${c2}<i>y</i><sup>2</sup>`;
+
+          questionHtml = `(<i>x</i> ${cyStr})(<i>x</i><sup>2</sup> ${minusCxyStr} + ${cySquaredStr})`;
+
+          // Expansion = x^3 + c^3 y^3
+          const c3 = c ** 3;
+          const term1 = '<i>x</i><sup>3</sup>';
+          const term2 = c3 === 1 ? '+ <i>y</i><sup>3</sup>' : c3 === -1 ? '- <i>y</i><sup>3</sup>' : (c3 > 0 ? `+ ${c3}<i>y</i><sup>3</sup>` : `- ${Math.abs(c3)}<i>y</i><sup>3</sup>`);
+
+          answerHtml = `${term1} ${term2}`;
+
+        } else if (type === 3) {
+          // Type 3: (x - dy)(x^2 + dxy + d^2 y^2)
+          const d = getRandomCoefficient();
+
+          // term "- dy"
+          const minusD = -d;
+          const minusDyStr = minusD > 0 ? (minusD === 1 ? '+ <i>y</i>' : `+ ${minusD}<i>y</i>`) : (minusD === -1 ? '- <i>y</i>' : `- ${Math.abs(minusD)}<i>y</i>`);
+
+          // term "+ dxy"
+          const plusDxyStr = d > 0 ? (d === 1 ? '+ <i>x</i><i>y</i>' : `+ ${d}<i>x</i><i>y</i>`) : (d === -1 ? '- <i>x</i><i>y</i>' : `- ${Math.abs(d)}<i>x</i><i>y</i>`);
+
+          // term "+ d^2 y^2"
+          const d2 = d ** 2;
+          const dySquaredStr = d2 === 1 ? '<i>y</i><sup>2</sup>' : `${d2}<i>y</i><sup>2</sup>`;
+
+          questionHtml = `(<i>x</i> ${minusDyStr})(<i>x</i><sup>2</sup> ${plusDxyStr} + ${dySquaredStr})`;
+
+          // Expansion = x^3 - d^3 y^3
+          const minusD3 = -(d ** 3);
+          const term1 = '<i>x</i><sup>3</sup>';
+          const term2 = minusD3 === 1 ? '+ <i>y</i><sup>3</sup>' : minusD3 === -1 ? '- <i>y</i><sup>3</sup>' : (minusD3 > 0 ? `+ ${minusD3}<i>y</i><sup>3</sup>` : `- ${Math.abs(minusD3)}<i>y</i><sup>3</sup>`);
+
+          answerHtml = `${term1} ${term2}`;
+        }
+
+        list.push({ questionHtml, answerHtml });
+      }
+      return list;
+    }
+
+    // State Variables
+    let questions = [];
+    let currentIndex = 0;
+    let isAnswerRevealed = false;
+
+    // DOM Elements
+    const gameView = document.getElementById('game-view');
+    const completionView = document.getElementById('completion-view');
+    const questionDisplay = document.getElementById('question-display');
+    const answerBox = document.getElementById('answer-box');
+    const answerDisplay = document.getElementById('answer-display');
+    const actionBtn = document.getElementById('action-btn');
+    const retryBtn = document.getElementById('retry-btn');
+    const currentQuestionNumSpan = document.getElementById('current-question-num');
+    const dotsContainer = document.getElementById('dots-container');
+
+    // Create the visual progress dots
+    function renderDots() {
+      dotsContainer.innerHTML = '';
+      for (let i = 0; i < 5; i++) {
+        const dot = document.createElement('span');
+        dot.className = 'dot';
+        if (i === currentIndex) {
+          dot.classList.add('active');
+        } else if (i < currentIndex) {
+          dot.classList.add('completed');
+        }
+        dotsContainer.appendChild(dot);
+      }
+    }
+
+    // Set the state for showing a question
+    function displayQuestion(index) {
+      const q = questions[index];
+      questionDisplay.innerHTML = q.questionHtml;
+      answerDisplay.innerHTML = q.answerHtml;
+      
+      // Hide answer state
+      answerBox.classList.remove('visible');
+      isAnswerRevealed = false;
+
+      // Update UI numbers and buttons
+      currentQuestionNumSpan.textContent = index + 1;
+      actionBtn.textContent = '解答';
+
+      renderDots();
+    }
+
+    // Start a new session
+    function startNewGame() {
+      questions = generateQuestions();
+      currentIndex = 0;
+      
+      completionView.classList.remove('visible');
+      completionView.style.display = 'none';
+      
+      gameView.style.display = 'block';
+      
+      displayQuestion(currentIndex);
+    }
+
+    // Action button handlers (Answer Reveal / Next Question)
+    actionBtn.addEventListener('click', () => {
+      if (!isAnswerRevealed) {
+        // Reveal the answer
+        isAnswerRevealed = true;
+        answerBox.classList.add('visible');
+
+        // Mark current dot as completed as well (visually transitions nicely)
+        const dots = dotsContainer.children;
+        if (dots[currentIndex]) {
+          dots[currentIndex].classList.add('completed');
+        }
+
+        // Change button label
+        if (currentIndex === 4) {
+          actionBtn.textContent = '結果を表示';
+        } else {
+          actionBtn.textContent = '次の問題';
+        }
+      } else {
+        // Move to the next screen
+        if (currentIndex < 4) {
+          currentIndex++;
+          displayQuestion(currentIndex);
+        } else {
+          // Transition to Completion
+          gameView.style.display = 'none';
+          completionView.style.display = 'block';
+          // Force reflow to ensure entry animation runs correctly
+          completionView.offsetHeight;
+          completionView.classList.add('visible');
+        }
+      }
+    });
+
+    // Retry button handler
+    retryBtn.addEventListener('click', () => {
+      startNewGame();
+    });
+
+    // Initialize on page load
+    window.addEventListener('DOMContentLoaded', () => {
+      startNewGame();
+    });
+  </script>
+</body>
+</html>
